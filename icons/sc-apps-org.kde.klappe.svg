@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="slate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4b5660"/>
+      <stop offset="1" stop-color="#2f363d"/>
+    </linearGradient>
+    <linearGradient id="rec" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f0616d"/>
+      <stop offset="1" stop-color="#da4453"/>
+    </linearGradient>
+    <clipPath id="bar"><rect x="6" y="15" width="52" height="10" rx="2"/></clipPath>
+    <g id="stripes">
+      <rect x="6" y="15" width="52" height="10" rx="2" fill="#fcfcfc"/>
+      <path clip-path="url(#bar)" fill="#232629" d="M6 15h6l6 10H6zM22 15h9l6 10h-9zM41 15h9l6 10h-9z"/>
+    </g>
+  </defs>
+  <use href="#stripes" transform="rotate(-14 8 25)"/>
+  <path d="M6 26h52v27a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z" fill="url(#slate)"/>
+  <circle cx="32" cy="41.500" r="9.500" fill="url(#rec)"/>
+</svg>

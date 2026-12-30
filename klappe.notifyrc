@@ -1,0 +1,16 @@
+[Global]
+IconName=org.kde.klappe
+Name=Klappe
+Comment=Screen Recorder
+DesktopEntry=org.kde.klappe
+
+[Event/saved]
+Name=Recording saved
+Comment=A recording or replay was saved
+Action=Popup
+
+[Event/failed]
+Name=Recording problem
+Comment=Recording could not start or stopped with an error
+Action=Popup
+Urgency=High

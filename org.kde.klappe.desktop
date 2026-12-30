@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Klappe
+GenericName=Screen Recorder
+Comment=Record, replay and stream your screen with GPU Screen Recorder
+Exec=klappe
+Icon=org.kde.klappe
+Terminal=false
+Categories=Qt;KDE;AudioVideo;Recorder;
+Keywords=screen;record;capture;replay;stream;video;gpu;
+StartupNotify=true
+StartupWMClass=klappe
+SingleMainWindow=true
+X-DBUS-StartupType=Unique
+X-DBUS-ServiceName=org.kde.klappe

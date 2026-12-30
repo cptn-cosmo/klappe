@@ -1,0 +1,9 @@
+File=klappeconfig.kcfg
+ClassName=KlappeConfig
+Singleton=true
+Mutators=true
+DefaultValueGetters=true
+GenerateProperties=true
+ParentInConstructor=false
+Notifiers=true
+IncludeFiles=QStandardPaths

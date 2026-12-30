@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name="klapperc"/>
+  <!-- Always visible -->
+  <group name="General">
+    <entry name="mode" type="String"><default>record</default></entry>
+    <entry name="showAll" type="Bool"><default>false</default></entry>
+    <entry name="source" type="String"><default>primary</default></entry>
+    <entry name="region" type="String"></entry>
+    <entry name="windowId" type="String"></entry>
+    <entry name="desktopAudio" type="Bool"><default>true</default></entry>
+    <entry name="microphone" type="Bool"><default>false</default></entry>
+    <entry name="quality" type="String"><default>very_high</default></entry>
+    <entry name="fps" type="String"><default>60</default></entry>
+    <entry name="folder" type="String"><default code="true">QStandardPaths::writableLocation(QStandardPaths::MoviesLocation)</default></entry>
+    <entry name="replaySeconds" type="String"><default>60</default></entry>
+    <entry name="streamService" type="String"><default>twitch</default></entry>
+    <entry name="streamUrl" type="String"></entry>
+    <entry name="streamKey" type="String"></entry>
+    <entry name="streamBitrate" type="String"><default>6000</default></entry>
+  </group>
+  <!-- Only visible with “Show all options”. App counts and resets the entries of this group. -->
+  <group name="Advanced">
+    <entry name="customSource" type="String"></entry>
+    <entry name="cursor" type="Bool"><default>true</default></entry>
+    <entry name="restorePortal" type="Bool"><default>false</default></entry>
+    <entry name="portalTokenPath" type="String"></entry>
+    <entry name="resolution" type="String"></entry>
+    <entry name="codec" type="String"><default>auto</default></entry>
+    <entry name="bitrateMode" type="String"><default>auto</default></entry>
+    <entry name="bitrate" type="String"><default>20000</default></entry>
+    <entry name="frameRateMode" type="String"><default>vfr</default></entry>
+    <entry name="colorRange" type="String"><default>limited</default></entry>
+    <entry name="pixelFormat" type="String"><default>yuv420</default></entry>
+    <entry name="tune" type="String"><default>performance</default></entry>
+    <entry name="keyframeInterval" type="String"><default>2</default></entry>
+    <entry name="encoder" type="String"><default>gpu</default></entry>
+    <entry name="cpuFallback" type="Bool"><default>false</default></entry>
+    <entry name="lowPower" type="Bool"><default>false</default></entry>
+    <entry name="extraAudio" type="StringList"></entry>
+    <entry name="separateTracks" type="Bool"><default>false</default></entry>
+    <entry name="audioCodec" type="String"><default>auto</default></entry>
+    <entry name="audioBitrate" type="String"><default>0</default></entry>
+    <entry name="camera" type="String"></entry>
+    <entry name="cameraPosition" type="String"><default>end-end</default></entry>
+    <entry name="cameraSize" type="String"><default>25</default></entry>
+    <entry name="cameraMirror" type="Bool"><default>false</default></entry>
+    <entry name="cameraFormat" type="String"></entry>
+    <entry name="container" type="String"><default>mp4</default></entry>
+    <entry name="script" type="String"></entry>
+    <entry name="excludeMetadata" type="Bool"><default>false</default></entry>
+    <entry name="firstFrameTimestamp" type="Bool"><default>false</default></entry>
+    <entry name="replayStorage" type="String"><default>ram</default></entry>
+    <entry name="restartReplay" type="Bool"><default>false</default></entry>
+    <entry name="dateFolders" type="Bool"><default>false</default></entry>
+    <entry name="streamContainer" type="String"><default>auto</default></entry>
+    <entry name="authToken" type="String"></entry>
+    <entry name="plugins" type="StringList"></entry>
+    <entry name="ffmpegOptions" type="String"></entry>
+    <entry name="ffmpegVideoOptions" type="String"></entry>
+    <entry name="ffmpegAudioOptions" type="String"></entry>
+    <entry name="extraArguments" type="String"></entry>
+    <entry name="glDebug" type="Bool"><default>false</default></entry>
+  </group>
+</kcfg>

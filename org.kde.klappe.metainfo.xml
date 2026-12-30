@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<component type="desktop-application">
+  <id>org.kde.klappe</id>
+  <launchable type="desktop-id">org.kde.klappe.desktop</launchable>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Klappe</name>
+  <summary>Record, replay and stream your screen</summary>
+  <description>
+    <p>Klappe is a front end for GPU Screen Recorder, built for Plasma. It shows the few settings that matter, and every other option when you ask for it.</p>
+    <ul>
+      <li>Record a screen, a window or a region</li>
+      <li>Keep a replay buffer running and save the last moments at any time</li>
+      <li>Stream to Twitch, YouTube or your own server</li>
+      <li>Record audio from devices and single applications</li>
+    </ul>
+  </description>
+  <url type="homepage">https://github.com/cptn-cosmo/klappe</url>
+  <developer id="io.github.cptn-cosmo">
+    <name>cptn-cosmo</name>
+  </developer>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Recorder</category>
+  </categories>
+  <provides>
+    <binary>klappe</binary>
+  </provides>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-30"/>
+  </releases>
+</component>
