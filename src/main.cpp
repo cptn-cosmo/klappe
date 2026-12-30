@@ -43,6 +43,8 @@ int main(int argc, char *argv[])
                      i18n("© 2026 Klappe contributors"));
     about.setDesktopFileName(u"org.kde.klappe"_s);
     about.setProgramLogo(icon);
+    about.setHomepage(u"https://github.com/cptn-cosmo/klappe"_s);
+    about.setBugAddress("https://github.com/cptn-cosmo/klappe/issues");
     about.addCredit(i18n("dec05eba"), i18n("Author of GPU Screen Recorder"));
     KAboutData::setApplicationData(about);
     QGuiApplication::setWindowIcon(icon);

@@ -27,11 +27,21 @@ qt_add_qml_module(klappe
     QML_FILES
         qml/Main.qml
         qml/RecorderPage.qml
-        qml/RecordBar.qml
+        qml/Slate.qml
+        qml/ClapperStick.qml
+        qml/ShutterButton.qml
+        qml/SlateButton.qml
+        qml/SlateField.qml
+        qml/SegmentedControl.qml
+        qml/SettingsGroup.qml
+        qml/SettingRow.qml
+        qml/SourcePicker.qml
+        qml/Tile.qml
         qml/RegionPicker.qml
         qml/AudioSourceDialog.qml
         qml/ConfigCombo.qml
         qml/ConfigPreset.qml
+        qml/ConfigSegment.qml
         qml/ConfigSwitch.qml
         qml/ConfigText.qml
         qml/ConfigPath.qml

@@ -1,66 +1,86 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import QtQuick
+import QtQuick.Controls as QQC2
 import QtQuick.Layouts
-import org.kde.kirigamiaddons.formcard as FormCard
+import org.kde.kirigami as Kirigami
 import org.kde.klappe.backend
 
-/** Common values in a combo box, plus a “Custom…” entry that reveals a text field. */
-ColumnLayout {
+/** Common values to pick from, plus a “Custom” entry that reveals a text field. */
+SettingRow {
     id: root
 
     required property string key
-    required property string text
     required property var options
-    property string description
+    /** Shows the values side by side instead of in a combo box. */
+    property bool segmented: false
     property string customLabel: i18n("Custom value")
     property string customPlaceholder
     property alias validator: field.validator
 
     readonly property string configValue: Config[key]
     readonly property int presetIndex: options.findIndex(option => option.value === configValue)
+    readonly property int shownIndex: custom ? options.length : presetIndex
+    readonly property var entries: options.concat([{ text: i18nc("@item enter another value", "Custom"), value: "" }])
     property bool custom: false
 
+    function choose(index: int): void {
+        custom = index === options.length;
+        if (custom) {
+            field.text = configValue;
+            field.forceActiveFocus();
+            field.selectAll();
+        } else {
+            Config[key] = options[index].value;
+        }
+    }
     function sync(): void {
         // Typing a value that happens to be a preset must not close the field.
-        custom = presetIndex < 0 || (custom && field.fieldActiveFocus);
-        combo.currentIndex = custom ? options.length : presetIndex;
-        if (!field.fieldActiveFocus)
+        custom = presetIndex < 0 || (custom && field.activeFocus);
+        if (!field.activeFocus)
             field.text = configValue;
     }
 
-    spacing: 0
-
     onConfigValueChanged: Qt.callLater(sync)
-    Component.onCompleted: sync()
-
-    FormCard.FormComboBoxDelegate {
-        id: combo
-
-        text: root.text
-        description: root.description
-        textRole: "text"
-        valueRole: "value"
-        model: root.options.concat([{ text: i18nc("@item enter another value", "Custom…"), value: "" }])
-        onActivated: index => {
-            root.custom = index === root.options.length;
-            if (root.custom)
-                field.forceActiveFocus();
-            else
-                Config[root.key] = root.options[index].value;
-        }
+    onShownIndexChanged: combo.currentIndex = shownIndex
+    Component.onCompleted: {
+        sync();
+        combo.currentIndex = shownIndex;
     }
 
-    FormCard.FormTextFieldDelegate {
+    QQC2.TextField {
         id: field
-
         visible: root.custom
-        label: root.customLabel
+        Layout.preferredWidth: Kirigami.Units.gridUnit * (root.segmented ? 4 : 6)
         placeholderText: root.customPlaceholder
-        onTextChanged: {
-            if (visible && acceptableInput && text !== root.configValue)
+        color: acceptableInput ? Kirigami.Theme.textColor : Kirigami.Theme.negativeTextColor
+        Accessible.name: root.customLabel
+        QQC2.ToolTip.text: root.customLabel
+        QQC2.ToolTip.visible: activeFocus || hovered
+        onTextEdited: {
+            if (acceptableInput)
                 Config[root.key] = text;
         }
-        onEditingFinished: text = root.configValue
+        onActiveFocusChanged: {
+            if (!activeFocus)
+                text = root.configValue;
+        }
+    }
+    SegmentedControl {
+        visible: root.segmented
+        Layout.fillWidth: true
+        options: root.entries
+        currentIndex: root.shownIndex
+        onActivated: index => root.choose(index)
+    }
+    QQC2.ComboBox {
+        id: combo
+        visible: !root.segmented
+        Layout.fillWidth: true
+        Layout.preferredWidth: Kirigami.Units.gridUnit * (root.custom ? 7 : 13)
+        textRole: "text"
+        model: root.entries
+        Accessible.name: root.text
+        onActivated: index => root.choose(index)
     }
 }

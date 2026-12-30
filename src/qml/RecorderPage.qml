@@ -29,62 +29,92 @@ FormCard.FormCardPage {
         return list.filter((entry, position) => position !== index);
     }
 
-    title: i18n("Klappe")
+    function openAbout(): void {
+        applicationWindow().pageStack.pushDialogLayer(aboutPage, {}, {
+            title: i18nc("@title:window", "About Klappe"),
+            width: Kirigami.Units.gridUnit * 28,
+            height: Kirigami.Units.gridUnit * 32
+        });
+    }
 
-    actions: [
-        Kirigami.Action {
-            displayComponent: QQC2.Switch {
-                text: i18nc("@option:check", "Show all options")
-                checked: Config.showAll
-                onToggled: Config.showAll = checked
-            }
-        },
-        Kirigami.Action {
-            text: i18n("Refresh Devices")
-            icon.name: "view-refresh"
-            displayHint: Kirigami.DisplayHint.AlwaysHide
-            onTriggered: Capabilities.refresh()
-        },
-        Kirigami.Action {
-            text: i18n("Configure Global Shortcuts…")
-            icon.name: "configure-shortcuts"
-            displayHint: Kirigami.DisplayHint.AlwaysHide
-            onTriggered: App.configureShortcuts()
-        },
-        Kirigami.Action {
-            text: i18n("About Klappe")
-            icon.name: "help-about"
-            displayHint: Kirigami.DisplayHint.AlwaysHide
-            onTriggered: applicationWindow().pageStack.layers.push(aboutPage)
-        }
-    ]
+    title: i18n("Klappe")
 
     header: ColumnLayout {
         spacing: 0
 
-        Kirigami.NavigationTabBar {
+        Slate {
             Layout.fillWidth: true
-            enabled: page.editable
-            actions: [
-                Kirigami.Action {
-                    text: i18nc("@title:tab", "Record")
-                    icon.name: "media-record"
-                    checked: Config.mode === "record"
-                    onTriggered: Config.mode = "record"
-                },
-                Kirigami.Action {
-                    text: i18nc("@title:tab", "Replay")
-                    icon.name: "media-seek-backward"
-                    checked: page.replay
-                    onTriggered: Config.mode = "replay"
-                },
-                Kirigami.Action {
-                    text: i18nc("@title:tab", "Stream")
-                    icon.name: "network-wireless"
-                    checked: page.stream
-                    onTriggered: Config.mode = "stream"
+            Layout.maximumWidth: Kirigami.Units.gridUnit * 30
+            Layout.alignment: Qt.AlignHCenter
+            Layout.margins: Kirigami.Units.gridUnit
+            sourceText: Config.customSource.length > 0 ? i18nc("@info a custom capture source", "Custom")
+                : !sourcePicker.current ? ""
+                : sourcePicker.current.kind === "camera" ? sourcePicker.current.detail
+                : sourcePicker.current.text
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.maximumWidth: Kirigami.Units.gridUnit * 30
+            Layout.alignment: Qt.AlignHCenter
+            Layout.leftMargin: Kirigami.Units.gridUnit
+            Layout.rightMargin: Kirigami.Units.gridUnit
+            Layout.bottomMargin: Kirigami.Units.largeSpacing
+            spacing: Kirigami.Units.largeSpacing
+
+            SegmentedControl {
+                id: modes
+                Layout.fillWidth: true
+                enabled: page.editable
+                uniform: true
+                options: [
+                    { text: i18nc("@title:tab", "Record"), icon: "media-record-symbolic", value: "record" },
+                    { text: i18nc("@title:tab", "Replay"), icon: "media-seek-backward-symbolic", value: "replay" },
+                    { text: i18nc("@title:tab", "Stream"), icon: "network-wireless-symbolic", value: "stream" }
+                ]
+                currentIndex: options.findIndex(option => option.value === Config.mode)
+                onActivated: index => Config.mode = options[index].value
+            }
+            SlateButton {
+                implicitHeight: modes.implicitHeight
+                checkable: true
+                checked: page.all
+                checkedColor: Kirigami.Theme.highlightColor
+                checkedIconColor: Kirigami.Theme.highlightedTextColor
+                icon.name: "configure-symbolic"
+                text: page.all ? i18n("Show Fewer Options") : i18n("Show All Options")
+                onToggled: {
+                    Config.showAll = checked;
+                    checked = Qt.binding(() => page.all);
                 }
-            ]
+            }
+            SlateButton {
+                id: menuButton
+                implicitHeight: modes.implicitHeight
+                icon.name: "overflow-menu-symbolic"
+                text: i18n("Menu")
+                Accessible.role: Accessible.ButtonMenu
+                onClicked: menu.popup(menuButton, menuButton.width - menu.width, menuButton.height + Kirigami.Units.smallSpacing)
+                QQC2.Menu {
+                    id: menu
+                    QQC2.MenuItem {
+                        text: i18n("Refresh Devices")
+                        icon.name: "view-refresh"
+                        onTriggered: Capabilities.refresh()
+                    }
+                    QQC2.MenuItem {
+                        text: i18n("Configure Global Shortcuts…")
+                        icon.name: "configure-shortcuts"
+                        onTriggered: App.configureShortcuts()
+                    }
+                    QQC2.MenuSeparator {}
+                    QQC2.MenuItem {
+                        text: i18n("About Klappe")
+                        icon.name: "help-about"
+                        onTriggered: page.openAbout()
+                    }
+                }
+            }
         }
 
         Kirigami.InlineMessage {
@@ -145,17 +175,12 @@ FormCard.FormCardPage {
         }
     }
 
-    footer: RecordBar {}
-
     // ── Replay ──────────────────────────────────────────────────────────────
 
-    FormCard.FormHeader {
-        visible: page.replay
+    SettingsGroup {
         title: i18nc("@title:group", "Replay")
-    }
-    FormCard.FormCard {
-        visible: page.replay
-        enabled: page.editable
+        shown: page.replay
+        editable: page.editable
 
         ConfigPreset {
             key: "replaySeconds"
@@ -172,7 +197,7 @@ FormCard.FormCardPage {
                 { text: i18n("30 minutes"), value: "1800" }
             ]
         }
-        ConfigCombo {
+        ConfigSegment {
             visible: page.all
             key: "replayStorage"
             text: i18n("Keep the buffer in")
@@ -197,21 +222,18 @@ FormCard.FormCardPage {
 
     // ── Stream ──────────────────────────────────────────────────────────────
 
-    FormCard.FormHeader {
-        visible: page.stream
+    SettingsGroup {
         title: i18nc("@title:group", "Stream")
-    }
-    FormCard.FormCard {
-        visible: page.stream
-        enabled: page.editable
+        shown: page.stream
+        editable: page.editable
 
-        ConfigCombo {
+        ConfigSegment {
             key: "streamService"
             text: i18n("Service")
             options: [
                 { text: "Twitch", value: "twitch" },
                 { text: "YouTube", value: "youtube" },
-                { text: i18n("Custom server"), value: "custom" }
+                { text: i18nc("@item streaming service", "Custom"), value: "custom" }
             ]
         }
         ConfigText {
@@ -267,24 +289,14 @@ FormCard.FormCardPage {
 
     // ── Capture ─────────────────────────────────────────────────────────────
 
-    FormCard.FormHeader {
-        title: i18nc("@title:group", "Video")
-    }
-    FormCard.FormCard {
-        enabled: page.editable
+    SettingsGroup {
+        title: i18nc("@title:group", "Capture")
+        editable: page.editable
 
-        ConfigCombo {
-            key: "source"
-            text: i18n("Capture")
-            options: Capabilities.sources
+        SourcePicker {
+            id: sourcePicker
             enabled: Config.customSource.length === 0
-        }
-        FormCard.FormButtonDelegate {
-            visible: Config.source === "region"
-            text: Config.region.length > 0 ? i18n("Change Region…") : i18n("Select Region…")
-            description: Config.region.replace("x", " × ").replace("+", i18nc("between the size and the position of a region", " at ")).replace("+", ", ")
-            icon.name: "select-rectangular"
-            onClicked: regionPicker.active = true
+            onRegionRequested: regionPicker.active = true
         }
         ConfigText {
             visible: Config.source === "window"
@@ -292,7 +304,7 @@ FormCard.FormCardPage {
             label: i18n("Window ID")
             description: i18n("Printed by “xdotool selectwindow”.")
         }
-        ConfigCombo {
+        ConfigSegment {
             visible: !page.stream && Config.bitrateMode !== "cbr"
             key: "quality"
             text: i18n("Quality")
@@ -318,10 +330,11 @@ FormCard.FormCardPage {
         }
         ConfigPreset {
             key: "fps"
+            segmented: true
             text: i18n("Frame rate")
             customLabel: i18n("Frames per second")
             validator: IntValidator { bottom: 1; top: 1000 }
-            options: ["30", "60", "120", "144"].map(rate => ({ text: i18n("%1 fps", rate), value: rate }))
+            options: ["30", "60", "120", "144"].map(rate => ({ text: rate, value: rate }))
         }
         ConfigPreset {
             visible: page.all
@@ -366,15 +379,12 @@ FormCard.FormCardPage {
 
     // ── Encoding ────────────────────────────────────────────────────────────
 
-    FormCard.FormHeader {
-        visible: page.all
+    SettingsGroup {
         title: i18nc("@title:group", "Encoding")
-    }
-    FormCard.FormCard {
-        visible: page.all
-        enabled: page.editable
+        shown: page.all
+        editable: page.editable
 
-        ConfigCombo {
+        ConfigSegment {
             key: "encoder"
             text: i18n("Encode on")
             description: Config.encoder === "cpu" ? i18n("Always uses H.264 and slows down games.") : ""
@@ -430,7 +440,7 @@ FormCard.FormCardPage {
                 { text: i18n("10 seconds"), value: "10" }
             ]
         }
-        ConfigCombo {
+        ConfigSegment {
             key: "colorRange"
             text: i18n("Color range")
             description: Config.colorRange === "full" ? i18n("Some players and websites show wrong colors.") : ""
@@ -439,7 +449,7 @@ FormCard.FormCardPage {
                 { text: i18nc("@item color range", "Full"), value: "full" }
             ]
         }
-        ConfigCombo {
+        ConfigSegment {
             key: "pixelFormat"
             text: i18n("Color detail")
             description: Config.pixelFormat === "yuv444" ? i18n("Sharper colored text, but larger files that not every player opens.") : ""
@@ -448,7 +458,7 @@ FormCard.FormCardPage {
                 { text: i18n("Full (4:4:4)"), value: "yuv444" }
             ]
         }
-        ConfigCombo {
+        ConfigSegment {
             visible: Capabilities.gpuVendor === "nvidia"
             key: "tune"
             text: i18n("Optimize for")
@@ -467,21 +477,35 @@ FormCard.FormCardPage {
 
     // ── Audio ───────────────────────────────────────────────────────────────
 
-    FormCard.FormHeader {
+    SettingsGroup {
         title: i18nc("@title:group", "Audio")
-    }
-    FormCard.FormCard {
-        enabled: page.editable
+        editable: page.editable
 
-        ConfigSwitch {
-            key: "desktopAudio"
-            text: i18n("Desktop audio")
-            icon.name: "audio-speakers-symbolic"
-        }
-        ConfigSwitch {
-            key: "microphone"
-            text: i18n("Microphone")
-            icon.name: "audio-input-microphone-symbolic"
+        FormCard.AbstractFormDelegate {
+            focusPolicy: Qt.NoFocus
+            background: null
+            contentItem: RowLayout {
+                spacing: Kirigami.Units.largeSpacing
+                uniformCellSizes: true
+                Tile {
+                    Layout.fillWidth: true
+                    horizontal: true
+                    text: i18n("Desktop audio")
+                    detail: checked ? i18nc("@info audio source is recorded", "On") : i18nc("@info audio source is not recorded", "Off")
+                    icon.name: checked ? "audio-volume-high-symbolic" : "audio-volume-muted-symbolic"
+                    checked: Config.desktopAudio
+                    onClicked: Config.desktopAudio = !Config.desktopAudio
+                }
+                Tile {
+                    Layout.fillWidth: true
+                    horizontal: true
+                    text: i18n("Microphone")
+                    detail: checked ? i18nc("@info audio source is recorded", "On") : i18nc("@info audio source is not recorded", "Off")
+                    icon.name: checked ? "microphone-sensitivity-high-symbolic" : "microphone-sensitivity-muted-symbolic"
+                    checked: Config.microphone
+                    onClicked: Config.microphone = !Config.microphone
+                }
+            }
         }
         Repeater {
             model: page.all ? Config.extraAudio : []
@@ -526,13 +550,10 @@ FormCard.FormCardPage {
 
     // ── Camera ──────────────────────────────────────────────────────────────
 
-    FormCard.FormHeader {
-        visible: page.all && Capabilities.cameras.length > 1
+    SettingsGroup {
         title: page.cameraIsSource ? i18nc("@title:group", "Camera") : i18nc("@title:group", "Camera Overlay")
-    }
-    FormCard.FormCard {
-        visible: page.all && Capabilities.cameras.length > 1
-        enabled: page.editable
+        shown: page.all && Capabilities.cameras.length > 1
+        editable: page.editable
 
         ConfigCombo {
             visible: !page.cameraIsSource
@@ -575,13 +596,10 @@ FormCard.FormCardPage {
 
     // ── Files ───────────────────────────────────────────────────────────────
 
-    FormCard.FormHeader {
-        visible: !page.stream || page.all
+    SettingsGroup {
         title: i18nc("@title:group", "Files")
-    }
-    FormCard.FormCard {
-        visible: !page.stream || page.all
-        enabled: page.editable
+        shown: !page.stream || page.all
+        editable: page.editable
 
         ConfigPath {
             key: "folder"
@@ -623,13 +641,10 @@ FormCard.FormCardPage {
 
     // ── Advanced ────────────────────────────────────────────────────────────
 
-    FormCard.FormHeader {
-        visible: page.all
+    SettingsGroup {
         title: i18nc("@title:group", "Advanced")
-    }
-    FormCard.FormCard {
-        visible: page.all
-        enabled: page.editable
+        shown: page.all
+        editable: page.editable
 
         Repeater {
             model: Config.plugins
@@ -672,12 +687,9 @@ FormCard.FormCardPage {
         }
     }
 
-    FormCard.FormHeader {
-        visible: page.all
+    SettingsGroup {
         title: i18nc("@title:group", "Command")
-    }
-    FormCard.FormCard {
-        visible: page.all
+        shown: page.all
 
         FormCard.AbstractFormDelegate {
             background: null
@@ -720,6 +732,16 @@ FormCard.FormCardPage {
         }
     }
 
+    SlateButton {
+        Layout.alignment: Qt.AlignHCenter
+        Layout.topMargin: Kirigami.Units.gridUnit
+        visible: !page.all
+        showLabel: true
+        icon.name: "configure-symbolic"
+        text: i18n("Show all options")
+        onClicked: Config.showAll = true
+    }
+
     Item {
         implicitHeight: Kirigami.Units.gridUnit
     }
@@ -749,7 +771,7 @@ FormCard.FormCardPage {
             id: resetDialog
             parent: page.QQC2.Overlay.overlay
             title: i18nc("@title:window", "Reset Additional Options?")
-            subtitle: i18n("Everything that is only visible with “Show all options” goes back to its default. The basic settings stay as they are.")
+            subtitle: i18n("Everything that is only visible when all options are shown goes back to its default. The basic settings stay as they are.")
             standardButtons: Kirigami.Dialog.Cancel
             customFooterActions: Kirigami.Action {
                 text: i18n("Reset")
@@ -782,7 +804,11 @@ FormCard.FormCardPage {
         },
         Component {
             id: aboutPage
-            FormCard.AboutPage {}
+            FormCard.AboutPage {
+                // These default to the pages of KDE itself.
+                donateUrl: ""
+                getInvolvedUrl: "https://github.com/cptn-cosmo/klappe"
+            }
         }
     ]
 }

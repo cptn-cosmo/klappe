@@ -9,6 +9,9 @@
 #include <QScreen>
 #include <QStandardPaths>
 
+#include <algorithm>
+#include <utility>
+
 #include <KLocalizedString>
 
 using namespace Qt::StringLiterals;
@@ -161,21 +164,53 @@ QVariantList Capabilities::codecs() const
 
 QVariantList Capabilities::sources() const
 {
+    const auto tile = [](const QString &kind, const QString &text, const QString &detail, const QString &value, double ratio = 0) {
+        QVariantMap map = entry(text, value);
+        map.insert(u"kind"_s, kind);
+        map.insert(u"detail"_s, detail);
+        map.insert(u"ratio"_s, ratio);
+        return map;
+    };
+
+    // In the order they stand on the desk.
+    QHash<QString, QPoint> positions;
+    const auto screens = QGuiApplication::screens();
+    for (const QScreen *screen : screens)
+        positions.insert(screen->name(), screen->geometry().topLeft());
+    QList<Monitor> monitors = m_monitors;
+    std::stable_sort(monitors.begin(), monitors.end(), [&positions](const Monitor &a, const Monitor &b) {
+        const QPoint left = positions.value(a.name);
+        const QPoint right = positions.value(b.name);
+        return std::pair(left.x(), left.y()) < std::pair(right.x(), right.y());
+    });
+
+    QVariantList list;
     const QString primary = primaryScreen();
-    QVariantList list{entry(primary.isEmpty() ? i18n("Primary screen") : i18n("Primary screen (%1)", primary), u"primary"_s)};
-    for (const Monitor &monitor : m_monitors) {
-        QString size = monitor.size;
-        list << entry(i18nc("@item %1 is a connector like DP-1, %2 a resolution", "Screen %1, %2", monitor.name, size.replace(u'x', u'×')), monitor.name);
+    bool primaryListed = false;
+    for (const Monitor &monitor : std::as_const(monitors)) {
+        const double width = monitor.size.section(u'x', 0, 0).toDouble();
+        const double height = monitor.size.section(u'x', 1).toDouble();
+        const double ratio = height > 0 ? width / height : 16.0 / 9;
+        const bool isPrimary = monitor.name == primary;
+        primaryListed |= isPrimary;
+        // The primary screen is stored as such, so that it is still right after rearranging screens.
+        list << tile(u"screen"_s,
+                     monitor.name,
+                     isPrimary ? i18nc("@info the primary screen", "Primary") : QString(monitor.size).replace(u'x', u'×'),
+                     isPrimary ? u"primary"_s : monitor.name,
+                     ratio);
     }
+    if (!primaryListed)
+        list.prepend(tile(u"screen"_s, i18n("Primary screen"), primary, u"primary"_s, 16.0 / 9));
     if (m_wayland) {
-        list << entry(i18n("Window or screen, ask when starting"), u"portal"_s);
+        list << tile(u"window"_s, i18n("Window"), i18nc("@info the source is chosen when recording starts", "Ask on start"), u"portal"_s);
     } else {
-        list << entry(i18n("Focused window"), u"focused"_s);
-        list << entry(i18n("Specific window"), u"window"_s);
+        list << tile(u"window"_s, i18n("Focused window"), {}, u"focused"_s);
+        list << tile(u"window"_s, i18n("Window"), i18nc("@info the window is chosen by its ID", "By ID"), u"window"_s);
     }
-    list << entry(i18n("Region"), u"region"_s);
+    list << tile(u"region"_s, i18n("Region"), {}, u"region"_s);
     for (const Camera &camera : m_cameras)
-        list << entry(i18n("Camera: %1", cameraName(camera.device)), camera.device);
+        list << tile(u"camera"_s, i18n("Camera"), cameraName(camera.device), camera.device);
     return list;
 }
 

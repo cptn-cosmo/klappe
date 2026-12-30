@@ -1,20 +1,37 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
   <defs>
-    <linearGradient id="slate" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#4b5660"/>
-      <stop offset="1" stop-color="#2f363d"/>
+    <linearGradient id="slate" gradientUnits="userSpaceOnUse" x1="0" y1="27" x2="0" y2="58">
+      <stop offset="0" stop-color="#4d5a66"/>
+      <stop offset="1" stop-color="#2b323a"/>
     </linearGradient>
-    <linearGradient id="rec" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#f0616d"/>
-      <stop offset="1" stop-color="#da4453"/>
+    <linearGradient id="wood" gradientUnits="userSpaceOnUse" x1="0" y1="17" x2="0" y2="36">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e3e7ea"/>
     </linearGradient>
-    <clipPath id="bar"><rect x="6" y="15" width="52" height="10" rx="2"/></clipPath>
-    <g id="stripes">
-      <rect x="6" y="15" width="52" height="10" rx="2" fill="#fcfcfc"/>
-      <path clip-path="url(#bar)" fill="#232629" d="M6 15h6l6 10H6zM22 15h9l6 10h-9zM41 15h9l6 10h-9z"/>
-    </g>
+    <linearGradient id="rec" gradientUnits="userSpaceOnUse" x1="0" y1="39" x2="0" y2="54">
+      <stop offset="0" stop-color="#ff6b76"/>
+      <stop offset="1" stop-color="#d93a4a"/>
+    </linearGradient>
   </defs>
-  <use href="#stripes" transform="rotate(-14 8 25)"/>
-  <path d="M6 26h52v27a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z" fill="url(#slate)"/>
-  <circle cx="32" cy="41.500" r="9.500" fill="url(#rec)"/>
+  <!-- shadow -->
+  <rect x="6" y="29" width="52" height="30.500" rx="4.500" fill="#000000" fill-opacity="0.200"/>
+  <!-- raised clapper stick, hinged at the left -->
+  <g transform="rotate(-17 9.500 25)">
+    <rect x="6" y="16" width="52" height="10.500" rx="2.200" fill="#3b4650"/>
+    <path d="M12.95 17.5h4.73l-4.50 7.5h-4.73z" fill="url(#wood)"/><path d="M22.41 17.5h4.73l-4.50 7.5h-4.73z" fill="url(#wood)"/><path d="M31.88 17.5h4.73l-4.50 7.5h-4.73z" fill="url(#wood)"/><path d="M41.35 17.5h4.73l-4.50 7.5h-4.73z" fill="url(#wood)"/><path d="M50.82 17.5h4.73l-4.50 7.5h-4.73z" fill="url(#wood)"/>
+  </g>
+  <!-- board -->
+  <rect x="6" y="27" width="52" height="31" rx="4" fill="url(#slate)"/>
+  <path d="M10 27h44a4 4 0 0 1 4 4v6H6v-6a4 4 0 0 1 4-4z" fill="#2b323a"/>
+  <path d="M12.85 28.5h4.26l4.50 7.5h-4.26z" fill="url(#wood)"/><path d="M21.36 28.5h4.26l4.50 7.5h-4.26z" fill="url(#wood)"/><path d="M29.87 28.5h4.26l4.50 7.5h-4.26z" fill="url(#wood)"/><path d="M38.38 28.5h4.26l4.50 7.5h-4.26z" fill="url(#wood)"/><path d="M46.89 28.5h4.26l4.50 7.5h-4.26z" fill="url(#wood)"/>
+  <!-- chalk lines and record dot -->
+  <g fill="#ffffff" fill-opacity="0.550">
+    <rect x="11" y="41.500" width="22" height="2.500" rx="1.250"/>
+    <rect x="11" y="46.750" width="16" height="2.500" rx="1.250"/>
+    <rect x="11" y="52" width="19" height="2.500" rx="1.250"/>
+  </g>
+  <circle cx="46" cy="47" r="7" fill="url(#rec)"/>
+  <!-- hinge -->
+  <circle cx="10" cy="26" r="3.200" fill="#8a96a1"/>
+  <circle cx="10" cy="26" r="1.300" fill="#2b323a"/>
 </svg>

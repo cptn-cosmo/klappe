@@ -8,13 +8,13 @@ Kirigami.ApplicationWindow {
     id: root
 
     title: i18n("Klappe")
-    width: Kirigami.Units.gridUnit * 36
-    height: Kirigami.Units.gridUnit * 42
+    width: Kirigami.Units.gridUnit * 34
+    height: Kirigami.Units.gridUnit * 46
     minimumWidth: Kirigami.Units.gridUnit * 22
     minimumHeight: Kirigami.Units.gridUnit * 24
 
-    pageStack.globalToolBar.style: Kirigami.ApplicationHeaderStyle.ToolBar
-    pageStack.globalToolBar.showNavigationButtons: Kirigami.ApplicationHeaderStyle.ShowBackButton
+    // The slate takes the place of a toolbar.
+    pageStack.globalToolBar.style: Kirigami.ApplicationHeaderStyle.None
     pageStack.columnView.columnResizeMode: Kirigami.ColumnView.SingleColumn
     pageStack.initialPage: RecorderPage {}
 
