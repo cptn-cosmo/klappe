@@ -1,0 +1,44 @@
+# Maintainer: CPTN Cosmo <cosmo@geeks.gay>
+pkgname=klappe
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Kirigami front end for GPU Screen Recorder'
+arch=('x86_64')
+url='https://github.com/cptn-cosmo/klappe'
+license=('GPL-3.0-or-later')
+depends=(
+  'gcc-libs'
+  'glibc'
+  'gpu-screen-recorder'
+  'hicolor-icon-theme'
+  'kconfig'
+  'kcoreaddons'
+  'kcrash'
+  'kdbusaddons'
+  'kglobalaccel'
+  'ki18n'
+  'kiconthemes'
+  'kio'
+  'kirigami'
+  'kirigami-addons'
+  'knotifications'
+  'kstatusnotifieritem'
+  'qqc2-desktop-style'
+  'qt6-base'
+  'qt6-declarative'
+)
+makedepends=('cmake' 'extra-cmake-modules' 'ninja')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('f911ae8223613850513e7ad394f4e6087435f5590432c702de19fd794c4d9142')
+
+build() {
+  cmake -B build -S "$pkgname-$pkgver" -G Ninja \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_BUILD_TYPE=None \
+    -DBUILD_TESTING=OFF
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+}
