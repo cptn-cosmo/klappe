@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import QtQml
 import QtQuick
 import org.kde.kirigami as Kirigami
 import org.kde.klappe.backend
@@ -17,6 +18,11 @@ Kirigami.ApplicationWindow {
     pageStack.globalToolBar.style: Kirigami.ApplicationHeaderStyle.None
     pageStack.columnView.columnResizeMode: Kirigami.ColumnView.SingleColumn
     pageStack.initialPage: RecorderPage {}
+
+    Instantiator {
+        active: Overlays.showingKeys
+        delegate: KeyOverlay {}
+    }
 
     onClosing: close => {
         // Closing must not end a recording. The tray icon brings the window back.

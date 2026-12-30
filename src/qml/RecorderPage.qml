@@ -358,6 +358,28 @@ FormCard.FormCardPage {
             text: i18n("Record the mouse pointer")
         }
         ConfigSwitch {
+            visible: page.all && Overlays.visibleInSource
+            enabled: Overlays.clicksSupported
+            key: "showClicks"
+            text: i18n("Animate mouse clicks")
+            description: !Overlays.clicksSupported ? i18n("Only works in Plasma.")
+                : Config.source === "portal" ? i18n("Not visible when you choose a single window.") : ""
+        }
+        ConfigSegment {
+            visible: page.all && Overlays.visibleInSource
+            enabled: Overlays.keysPermitted
+            key: "showKeys"
+            text: i18n("Show pressed keys")
+            description: !Overlays.keysPermitted ? i18n("Needs permission to read input devices, which members of the “input” group have.")
+                : Config.showKeys === "all" ? i18n("Everything you type can be read in the video, including passwords.")
+                : Config.source === "portal" ? i18n("Not visible when you choose a single window.") : ""
+            options: [
+                { text: i18nc("@item pressed keys to show", "Off"), value: "off" },
+                { text: i18nc("@item pressed keys to show", "Shortcuts"), value: "shortcuts" },
+                { text: i18nc("@item pressed keys to show", "All"), value: "all" }
+            ]
+        }
+        ConfigSwitch {
             visible: page.all && Config.source === "portal"
             key: "restorePortal"
             text: i18n("Remember the chosen window or screen")

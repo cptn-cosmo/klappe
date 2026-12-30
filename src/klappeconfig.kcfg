@@ -26,6 +26,8 @@
   <group name="Advanced">
     <entry name="customSource" type="String"></entry>
     <entry name="cursor" type="Bool"><default>true</default></entry>
+    <entry name="showClicks" type="Bool"><default>false</default></entry>
+    <entry name="showKeys" type="String"><default>off</default></entry>
     <entry name="restorePortal" type="Bool"><default>false</default></entry>
     <entry name="portalTokenPath" type="String"></entry>
     <entry name="resolution" type="String"></entry>

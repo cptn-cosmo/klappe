@@ -18,6 +18,7 @@
 #include "capabilities.h"
 #include "klappe-version.h"
 #include "klappeconfig.h"
+#include "overlays.h"
 #include "recorder.h"
 
 using namespace Qt::StringLiterals;
@@ -64,6 +65,7 @@ int main(int argc, char *argv[])
 
     Capabilities capabilities;
     Recorder recorder(&capabilities);
+    Overlays overlays(&recorder);
     App controller(&capabilities, &recorder);
 
     QQmlApplicationEngine engine;
@@ -72,6 +74,7 @@ int main(int argc, char *argv[])
     qmlRegisterSingletonInstance(uri, 1, 0, "Config", KlappeConfig::self());
     qmlRegisterSingletonInstance(uri, 1, 0, "Capabilities", &capabilities);
     qmlRegisterSingletonInstance(uri, 1, 0, "Recorder", &recorder);
+    qmlRegisterSingletonInstance(uri, 1, 0, "Overlays", &overlays);
     qmlRegisterSingletonInstance(uri, 1, 0, "App", &controller);
 
     QObject::connect(&app, &QCoreApplication::aboutToQuit, [] {

@@ -4,6 +4,7 @@
 add_library(klappe_core STATIC
     capabilities.cpp capabilities.h
     commandbuilder.cpp commandbuilder.h
+    keydecoder.cpp keydecoder.h
     recorder.cpp recorder.h
 )
 set_target_properties(klappe_core PROPERTIES AUTOMOC ON)
@@ -17,9 +18,15 @@ target_link_libraries(klappe_core PUBLIC
     KF6::ConfigGui
     KF6::CoreAddons
     KF6::I18n
+    PkgConfig::XKBCommon
 )
 
-add_executable(klappe main.cpp app.cpp app.h)
+add_executable(klappe
+    main.cpp
+    app.cpp app.h
+    keywatcher.cpp keywatcher.h
+    overlays.cpp overlays.h
+)
 
 qt_add_qml_module(klappe
     URI org.kde.klappe
@@ -38,6 +45,7 @@ qt_add_qml_module(klappe
         qml/SourcePicker.qml
         qml/Tile.qml
         qml/RegionPicker.qml
+        qml/KeyOverlay.qml
         qml/AudioSourceDialog.qml
         qml/ConfigCombo.qml
         qml/ConfigPreset.qml
@@ -50,6 +58,7 @@ qt_add_qml_module(klappe
 
 target_link_libraries(klappe PRIVATE
     klappe_core
+    Qt6::DBus
     Qt6::Qml
     Qt6::Quick
     Qt6::QuickControls2
@@ -62,6 +71,7 @@ target_link_libraries(klappe PRIVATE
     KF6::KIOGui
     KF6::Notifications
     KF6::StatusNotifierItem
+    Wayland::Client
 )
 
 install(TARGETS klappe ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})

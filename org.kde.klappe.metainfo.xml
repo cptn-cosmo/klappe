@@ -14,6 +14,7 @@
       <li>Keep a replay buffer running and save the last moments at any time</li>
       <li>Stream to Twitch, YouTube or your own server</li>
       <li>Record audio from devices and single applications</li>
+      <li>Show mouse clicks and pressed keys in the video</li>
     </ul>
   </description>
   <url type="homepage">https://github.com/cptn-cosmo/klappe</url>
@@ -29,6 +30,11 @@
   </provides>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.3.0" date="2026-12-31">
+      <description>
+        <p>New options to animate mouse clicks and to show pressed keys in the video.</p>
+      </description>
+    </release>
     <release version="0.2.1" date="2026-12-30">
       <description>
         <p>The About window no longer shows its title twice.</p>
