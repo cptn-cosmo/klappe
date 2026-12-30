@@ -805,6 +805,8 @@ FormCard.FormCardPage {
         Component {
             id: aboutPage
             FormCard.AboutPage {
+                // The window title bar already says it.
+                globalToolBarStyle: Kirigami.ApplicationHeaderStyle.None
                 // These default to the pages of KDE itself.
                 donateUrl: ""
                 getInvolvedUrl: "https://github.com/cptn-cosmo/klappe"
