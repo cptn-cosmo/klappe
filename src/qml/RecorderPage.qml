@@ -358,28 +358,6 @@ FormCard.FormCardPage {
             text: i18n("Record the mouse pointer")
         }
         ConfigSwitch {
-            visible: page.all && Overlays.visibleInSource
-            enabled: Overlays.clicksSupported
-            key: "showClicks"
-            text: i18n("Animate mouse clicks")
-            description: !Overlays.clicksSupported ? i18n("Only works in Plasma.")
-                : Config.source === "portal" ? i18n("Not visible when you choose a single window.") : ""
-        }
-        ConfigSegment {
-            visible: page.all && Overlays.visibleInSource
-            enabled: Overlays.keysPermitted
-            key: "showKeys"
-            text: i18n("Show pressed keys")
-            description: !Overlays.keysPermitted ? i18n("Needs permission to read input devices, which members of the “input” group have.")
-                : Config.showKeys === "all" ? i18n("Everything you type can be read in the video, including passwords.")
-                : Config.source === "portal" ? i18n("Not visible when you choose a single window.") : ""
-            options: [
-                { text: i18nc("@item pressed keys to show", "Off"), value: "off" },
-                { text: i18nc("@item pressed keys to show", "Shortcuts"), value: "shortcuts" },
-                { text: i18nc("@item pressed keys to show", "All"), value: "all" }
-            ]
-        }
-        ConfigSwitch {
             visible: page.all && Config.source === "portal"
             key: "restorePortal"
             text: i18n("Remember the chosen window or screen")
@@ -396,6 +374,99 @@ FormCard.FormCardPage {
             label: i18n("Custom capture source")
             description: i18n("Replaces the choice above and the camera. Combine sources with “|”.")
             placeholderText: "DP-1|DP-2;x=1920"
+        }
+    }
+
+    // ── Clicks and keys ─────────────────────────────────────────────────────
+
+    SettingsGroup {
+        id: input
+        title: i18nc("@title:group", "Clicks and Keys")
+        shown: page.all
+        editable: page.editable
+
+        readonly property bool keysOn: Overlays.permitted && Config.showKeys !== "off"
+
+        ConfigSwitch {
+            enabled: Overlays.permitted && Overlays.clicksSupported && Overlays.clicksLocatable
+            key: "showClicks"
+            text: i18n("Show mouse clicks")
+            description: !Overlays.permitted ? i18n("Needs permission to read input devices, which members of the “input” group have.")
+                : !Overlays.clicksSupported ? i18n("Only works in Plasma.")
+                : !Overlays.clicksLocatable ? i18n("Only works when recording a screen or a region.")
+                : i18n("Only in the video, not on your screen.")
+        }
+        ConfigSegment {
+            enabled: Overlays.permitted
+            key: "showKeys"
+            text: i18n("Show pressed keys")
+            description: !Overlays.permitted ? i18n("Needs permission to read input devices, which members of the “input” group have.")
+                : Config.showKeys === "all" ? i18n("Everything you type can be read in the video, including passwords.")
+                : i18n("Only in the video, not on your screen.")
+            options: [
+                { text: i18nc("@item pressed keys to show", "Off"), value: "off" },
+                { text: i18nc("@item pressed keys to show", "Shortcuts"), value: "shortcuts" },
+                { text: i18nc("@item pressed keys to show", "All"), value: "all" }
+            ]
+        }
+        ConfigCombo {
+            visible: input.keysOn
+            key: "keysPosition"
+            text: i18n("Position")
+            options: [
+                { text: i18n("Top left"), value: "start-start" },
+                { text: i18n("Top"), value: "center-start" },
+                { text: i18n("Top right"), value: "end-start" },
+                { text: i18n("Left"), value: "start-center" },
+                { text: i18n("Center"), value: "center-center" },
+                { text: i18n("Right"), value: "end-center" },
+                { text: i18n("Bottom left"), value: "start-end" },
+                { text: i18n("Bottom"), value: "center-end" },
+                { text: i18n("Bottom right"), value: "end-end" }
+            ]
+        }
+        ConfigSegment {
+            visible: input.keysOn
+            key: "keysStack"
+            text: i18n("Arrange keys")
+            options: [
+                { text: i18n("Side by side"), value: "horizontal" },
+                { text: i18n("Stacked"), value: "vertical" }
+            ]
+        }
+        ConfigSegment {
+            visible: input.keysOn
+            key: "keysFrom"
+            text: i18n("New keys come in from the")
+            options: Config.keysStack === "vertical" ? [
+                { text: i18nc("@item new keys come in from the", "Top"), value: "start" },
+                { text: i18nc("@item new keys come in from the", "Bottom"), value: "end" }
+            ] : [
+                { text: i18nc("@item new keys come in from the", "Left"), value: "start" },
+                { text: i18nc("@item new keys come in from the", "Right"), value: "end" }
+            ]
+        }
+        ConfigSegment {
+            visible: input.keysOn
+            key: "keysAppear"
+            text: i18n("Appear")
+            options: [
+                { text: i18nc("@item animation", "Instantly"), value: "none" },
+                { text: i18nc("@item animation", "Fade"), value: "fade" },
+                { text: i18nc("@item animation", "Slide"), value: "slide" },
+                { text: i18nc("@item animation", "Grow"), value: "scale" }
+            ]
+        }
+        ConfigSegment {
+            visible: input.keysOn
+            key: "keysDisappear"
+            text: i18n("Disappear")
+            options: [
+                { text: i18nc("@item animation", "Instantly"), value: "none" },
+                { text: i18nc("@item animation", "Fade"), value: "fade" },
+                { text: i18nc("@item animation", "Slide"), value: "slide" },
+                { text: i18nc("@item animation", "Shrink"), value: "scale" }
+            ]
         }
     }
 

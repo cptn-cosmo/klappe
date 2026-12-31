@@ -2,7 +2,7 @@
 
 cmake_minimum_required(VERSION 3.22)
 
-project(klappe VERSION 0.3.0 LANGUAGES CXX)
+project(klappe VERSION 0.4.0 LANGUAGES CXX)
 
 set(QT_MIN_VERSION "6.6.0")
 set(KF_MIN_VERSION "6.8.0")
@@ -13,7 +13,6 @@ set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
 include(KDEInstallDirs)
 include(KDECMakeSettings)
 include(KDECompilerSettings NO_POLICY_SCOPE)
-include(ECMFindQmlModule)
 include(ECMSetupVersion)
 include(ECMInstallIcons)
 include(FeatureSummary)
@@ -48,7 +47,9 @@ set_package_properties(KF6KirigamiAddons PROPERTIES
 find_package(Wayland REQUIRED COMPONENTS Client)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(XKBCommon REQUIRED IMPORTED_TARGET xkbcommon)
-ecm_find_qmlmodule(org.kde.layershell 1.0)
+# Only headers: the plugin finds OpenGL in the recorder that loads it.
+find_path(GSR_INCLUDE_DIR gsr/plugin.h REQUIRED)
+find_path(GLES_INCLUDE_DIR GLES3/gl3.h REQUIRED)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -58,6 +59,7 @@ if(QT_KNOWN_POLICY_QTP0004)
     qt_policy(SET QTP0004 NEW)
 endif()
 
+add_subdirectory(plugin)
 add_subdirectory(src)
 if(BUILD_TESTING)
     find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Test)

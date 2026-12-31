@@ -7,11 +7,15 @@
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
 #include <QGuiApplication>
+#include <QRegularExpression>
+#include <QScreen>
 
+#include <new>
 #include <sys/mman.h>
 #include <unistd.h>
 #include <wayland-client-protocol.h>
 
+#include "commandbuilder.h"
 #include "klappeconfig.h"
 #include "recorder.h"
 
@@ -19,24 +23,6 @@ using namespace Qt::StringLiterals;
 
 namespace
 {
-constexpr int DBusTimeout = 1000;
-
-QVariant callEffects(const QString &method)
-{
-    QDBusMessage message = QDBusMessage::createMethodCall(u"org.kde.KWin"_s, u"/Effects"_s, u"org.kde.kwin.Effects"_s, method);
-    message << u"mouseclick"_s;
-    return QDBusConnection::sessionBus().call(message, QDBus::Block, DBusTimeout).arguments().value(0);
-}
-
-// A loaded effect still waits for its shortcut to be pressed.
-void toggleEffect()
-{
-    QDBusMessage message =
-        QDBusMessage::createMethodCall(u"org.kde.kglobalaccel"_s, u"/component/kwin"_s, u"org.kde.kglobalaccel.Component"_s, u"invokeShortcut"_s);
-    message << u"ToggleMouseClick"_s;
-    QDBusConnection::sessionBus().call(message, QDBus::Block, DBusTimeout);
-}
-
 QDBusMessage layoutCall(const QString &method)
 {
     return QDBusMessage::createMethodCall(u"org.kde.keyboard"_s, u"/Layouts"_s, u"org.kde.KeyboardLayouts"_s, method);
@@ -69,70 +55,143 @@ constexpr wl_keyboard_listener KeyboardListener{
 Overlays::Overlays(Recorder *recorder, QObject *parent)
     : QObject(parent)
     , m_recorder(recorder)
-    , m_clicksSupported(callEffects(u"isEffectSupported"_s).toBool())
-    , m_keysPermitted(KeyWatcher::isPermitted())
+    , m_permitted(InputWatcher::isPermitted())
+    , m_clicksSupported(PointerTracker::isSupported())
 {
+    connect(recorder, &Recorder::overlayRequested, this, &Overlays::prepare);
     connect(recorder, &Recorder::stateChanged, this, &Overlays::update);
     const auto *config = KlappeConfig::self();
-    connect(config, &KlappeConfig::sourceChanged, this, &Overlays::visibleInSourceChanged);
-    connect(config, &KlappeConfig::customSourceChanged, this, &Overlays::visibleInSourceChanged);
-    connect(&m_keys, &KeyWatcher::pressed, this, [this](const KeyPress &press) {
-        if (press.shortcut || KlappeConfig::showKeys() == "all"_L1)
-            Q_EMIT keyPressed(press.keys, press.typed);
+    connect(config, &KlappeConfig::sourceChanged, this, &Overlays::clicksLocatableChanged);
+    connect(config, &KlappeConfig::customSourceChanged, this, &Overlays::clicksLocatableChanged);
+
+    m_keyTimer.setSingleShot(true);
+    connect(&m_keyTimer, &QTimer::timeout, this, &Overlays::updateKeys);
+    connect(&m_input, &InputWatcher::pressed, this, [this](const KeyPress &press) {
+        if (!m_keys || (!press.shortcut && KlappeConfig::showKeys() != "all"_L1))
+            return;
+        m_keys->add(press, Overlay::now());
+        updateKeys();
     });
+    connect(&m_input, &InputWatcher::clicked, this, &Overlays::addClick);
 }
 
 Overlays::~Overlays()
 {
-    setShowingClicks(false);
+    release();
     if (m_keyboard)
         wl_keyboard_destroy(m_keyboard);
 }
 
-bool Overlays::visibleInSource() const
+bool Overlays::clicksLocatable() const
 {
-    if (!KlappeConfig::customSource().trimmed().isEmpty())
-        return true; // Could be anything.
+    return canLocateClicks(*KlappeConfig::self());
+}
+
+QPointF Overlays::toVideo(QPointF point, const QRectF &captured, QSizeF video)
+{
+    const QSizeF picture = captured.size().scaled(video, Qt::KeepAspectRatio);
+    const double x = (video.width() - picture.width()) / 2 + (point.x() - captured.x()) / captured.width() * picture.width();
+    const double y = (video.height() - picture.height()) / 2 + (point.y() - captured.y()) / captured.height() * picture.height();
+    return {x / video.width(), y / video.height()};
+}
+
+QRectF Overlays::capturedArea()
+{
     const QString source = KlappeConfig::source();
-    return !source.startsWith("/dev/"_L1) && source != "window"_L1 && source != "focused"_L1;
+    if (source == "region"_L1) {
+        static const QRegularExpression region(uR"(^(\d+)x(\d+)\+(-?\d+)\+(-?\d+)$)"_s);
+        const auto match = region.match(KlappeConfig::region());
+        return QRectF(match.captured(3).toInt(), match.captured(4).toInt(), match.captured(1).toInt(), match.captured(2).toInt());
+    }
+    if (source == "primary"_L1)
+        return QGuiApplication::primaryScreen()->geometry();
+    const auto screens = QGuiApplication::screens();
+    for (const QScreen *screen : screens) {
+        if (screen->name() == source)
+            return screen->geometry();
+    }
+    return {};
+}
+
+void Overlays::prepare(const QString &path)
+{
+    release();
+    m_file.setFileName(path);
+    // Pressed keys are nobody else's business.
+    if (!m_file.open(QIODevice::ReadWrite | QIODevice::Truncate, QFile::ReadOwner | QFile::WriteOwner) || !m_file.resize(sizeof(Overlay::Data))) {
+        release();
+        return;
+    }
+    uchar *memory = m_file.map(0, sizeof(Overlay::Data));
+    if (!memory) {
+        release();
+        return;
+    }
+    // The file starts out as zeros, which is a valid state of everything in it.
+    m_data = std::launder(reinterpret_cast<Overlay::Data *>(memory));
+    m_data->version = Overlay::Version;
+    m_captured = canLocateClicks(*KlappeConfig::self()) ? capturedArea() : QRectF();
+}
+
+void Overlays::release()
+{
+    m_input.stop();
+    m_pointer.stop();
+    m_keyTimer.stop();
+    m_keys.reset();
+    m_data = nullptr;
+    m_file.close(); // Unmaps too.
+    if (!m_file.fileName().isEmpty())
+        m_file.remove();
 }
 
 void Overlays::update()
 {
-    const bool wanted = m_recorder->state() == Recorder::Running && visibleInSource();
-    setShowingClicks(wanted && m_clicksSupported && KlappeConfig::showClicks());
-    setShowingKeys(wanted && m_keysPermitted && KlappeConfig::showKeys() != "off"_L1);
-}
-
-void Overlays::setShowingClicks(bool show)
-{
-    if (m_showingClicks == show)
+    if (!m_recorder->isActive()) {
+        release();
         return;
-    m_showingClicks = show;
-    if (show) {
-        m_effectLoaded = !callEffects(u"isEffectLoaded"_s).toBool() && callEffects(u"loadEffect"_s).toBool();
-        m_effectToggled = callEffects(u"supportInformation"_s).toString().contains("enabled: false"_L1);
-        if (m_effectToggled)
-            toggleEffect();
-    } else if (m_effectLoaded) {
-        callEffects(u"unloadEffect"_s);
-    } else if (m_effectToggled) {
-        toggleEffect();
     }
-}
-
-void Overlays::setShowingKeys(bool show)
-{
-    if (m_showingKeys == show)
-        return;
-    m_showingKeys = show;
-    if (show) {
-        followKeyboardLayout();
-        m_keys.start();
+    if (m_data && m_recorder->state() == Recorder::Running) {
+        const bool clicks = KlappeConfig::showClicks() && m_clicksSupported && !m_captured.isEmpty();
+        const bool keys = KlappeConfig::showKeys() != "off"_L1;
+        if (clicks)
+            m_pointer.start();
+        if (keys) {
+            followKeyboardLayout();
+            if (!m_keys)
+                m_keys = std::make_unique<KeyStack>(m_data, KeyStack::Style::fromConfig());
+        }
+        m_input.start(keys, clicks);
     } else {
-        m_keys.stop();
+        // Nothing is read during a pause. What is still shown goes away as usual.
+        m_input.stop();
+        m_pointer.stop();
     }
-    Q_EMIT showingKeysChanged();
+}
+
+void Overlays::updateKeys()
+{
+    if (!m_keys)
+        return;
+    const int64_t now = Overlay::now();
+    if (const int64_t next = m_keys->update(now))
+        m_keyTimer.start(std::chrono::milliseconds((next - now) / 1'000'000 + 1));
+}
+
+void Overlays::addClick(int button)
+{
+    const auto position = m_pointer.position();
+    const QSizeF video(m_data->videoWidth, m_data->videoHeight);
+    if (!position || video.isEmpty() || !m_captured.contains(*position))
+        return;
+    const QPointF point = toVideo(*position, m_captured, video);
+    Overlay::Click &click = m_data->clicks[m_data->clickIndex.fetch_add(1) % Overlay::ClickCount];
+    click.time.store(0);
+    click.x = float(point.x());
+    click.y = float(point.y());
+    click.button = uint32_t(button);
+    click.time.store(Overlay::now(), std::memory_order_release);
+    m_data->revision.fetch_add(1, std::memory_order_release);
 }
 
 void Overlays::followKeyboardLayout()
@@ -144,7 +203,7 @@ void Overlays::followKeyboardLayout()
     if (!wayland || !wayland->seat() || !wayland->keyboard())
         return;
     m_keyboard = wl_seat_get_keyboard(wayland->seat());
-    wl_keyboard_add_listener(m_keyboard, &KeyboardListener, &m_keys.decoder());
+    wl_keyboard_add_listener(m_keyboard, &KeyboardListener, &m_input.decoder());
 
     QDBusConnection bus = QDBusConnection::sessionBus();
     bus.connect(u"org.kde.keyboard"_s, u"/Layouts"_s, u"org.kde.KeyboardLayouts"_s, u"layoutChanged"_s, this, SLOT(setLayout(uint)));
@@ -158,5 +217,5 @@ void Overlays::followKeyboardLayout()
 
 void Overlays::setLayout(uint index)
 {
-    m_keys.decoder().setLayout(index);
+    m_input.decoder().setLayout(index);
 }

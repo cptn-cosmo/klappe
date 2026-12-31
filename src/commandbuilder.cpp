@@ -100,12 +100,19 @@ QString streamContainer(const KlappeConfig &config, const QString &url)
 }
 }
 
+bool canLocateClicks(const KlappeConfig &config)
+{
+    const QString source = config.source();
+    return config.customSource().trimmed().isEmpty() && !source.startsWith("/dev/"_L1) && source != "portal"_L1 && source != "window"_L1
+        && source != "focused"_L1;
+}
+
 QString Command::preview(const QString &streamKey) const
 {
     QStringList shown{u"gpu-screen-recorder"_s};
     for (qsizetype i = 0; i < arguments.size(); ++i) {
-        // An implementation detail of this app, not something to copy into a terminal.
-        if (arguments.at(i) == "-ipc"_L1) {
+        // Implementation details of this app, not something to copy into a terminal.
+        if (arguments.at(i) == "-ipc"_L1 || (arguments.at(i) == "-p"_L1 && arguments.value(i + 1).endsWith("/klappe-overlay.so"_L1))) {
             ++i;
             continue;
         }
@@ -230,6 +237,10 @@ Command buildCommand(const KlappeConfig &config, const CommandContext &context)
     const QStringList plugins = config.plugins();
     for (const QString &plugin : plugins)
         args << u"-p"_s << plugin;
+    // Last, to be on top of what other plugins draw.
+    command.usesOverlay = !context.overlayPlugin.isEmpty() && (config.showKeys() != "off"_L1 || (config.showClicks() && canLocateClicks(config)));
+    if (command.usesOverlay)
+        args << u"-p"_s << context.overlayPlugin;
     if (!config.ffmpegOptions().isEmpty())
         args << u"-ffmpeg-opts"_s << config.ffmpegOptions();
     if (!config.ffmpegVideoOptions().isEmpty())

@@ -78,6 +78,8 @@ Q_SIGNALS:
 
     void fileSaved(const QString &path);
     void failed(const QString &message);
+    /** The recorder is about to start and will load the overlay plugin, which expects its data at @p path. */
+    void overlayRequested(const QString &path);
 
 private:
     enum class Request {

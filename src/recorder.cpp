@@ -18,7 +18,9 @@
 #include <sys/prctl.h>
 
 #include "capabilities.h"
+#include "inputwatcher.h"
 #include "klappeconfig.h"
+#include "overlaydata.h"
 
 using namespace Qt::StringLiterals;
 using namespace std::chrono_literals;
@@ -28,6 +30,18 @@ namespace
 // gpu-screen-recorder exits with this when the user dismisses the portal dialog.
 constexpr int ExitCanceledByUser = 60;
 constexpr qsizetype MaxLogSize = 64 * 1024;
+
+QString overlayPlugin()
+{
+    if (!InputWatcher::isPermitted())
+        return {};
+    // Next to the program when run from the build folder.
+    for (const QString &path : {QString(QCoreApplication::applicationDirPath() + "/klappe-overlay.so"_L1), QStringLiteral(KLAPPE_OVERLAY_PLUGIN)}) {
+        if (QFile::exists(path))
+            return path;
+    }
+    return {};
+}
 }
 
 Recorder::Recorder(Capabilities *capabilities, QObject *parent)
@@ -92,6 +106,7 @@ Command Recorder::command() const
                             .gpuVendor = m_capabilities->gpuVendor(),
                             .socketPath = m_socketPath,
                             .now = QDateTime::currentDateTime(),
+                            .overlayPlugin = overlayPlugin(),
                         });
 }
 
@@ -134,6 +149,11 @@ void Recorder::start()
     QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
     if (!command.authToken.isEmpty())
         environment.insert(u"GSR_AUTH"_s, command.authToken);
+    if (command.usesOverlay) {
+        const QString path = u"%1/klappe-%2.overlay"_s.arg(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation)).arg(QCoreApplication::applicationPid());
+        environment.insert(QString::fromLatin1(Overlay::EnvironmentVariable), path);
+        Q_EMIT overlayRequested(path);
+    }
     m_process.setProcessEnvironment(environment);
 
     setState(Starting);

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "keywatcher.h"
+#include "inputwatcher.h"
 
 #include <QDir>
 #include <QFile>
@@ -39,32 +39,32 @@ bool testBit(const unsigned char (&bits)[Size], uint bit)
     return bits[bit / 8] & (1 << (bit % 8));
 }
 
-bool isKeyboard(int fd)
+bool isWanted(int fd, bool keyboards, bool mice)
 {
     unsigned char keys[KEY_MAX / 8 + 1] = {};
     if (ioctl(fd, EVIOCGBIT(EV_KEY, sizeof(keys)), keys) < 0)
         return false;
-    // Leaves out power buttons, mice and gamepads, but not number pads.
-    return testBit(keys, KEY_A) || testBit(keys, KEY_KP1);
+    // Leaves out power buttons and gamepads, but not number pads.
+    return (keyboards && (testBit(keys, KEY_A) || testBit(keys, KEY_KP1))) || (mice && testBit(keys, BTN_LEFT));
 }
 }
 
-KeyWatcher::KeyWatcher(QObject *parent)
+InputWatcher::InputWatcher(QObject *parent)
     : QObject(parent)
 {
     // New devices only become readable a moment after they appear.
     m_scanTimer.setSingleShot(true);
     m_scanTimer.setInterval(500ms);
-    connect(&m_scanTimer, &QTimer::timeout, this, &KeyWatcher::scan);
+    connect(&m_scanTimer, &QTimer::timeout, this, &InputWatcher::scan);
     connect(&m_directory, &QFileSystemWatcher::directoryChanged, &m_scanTimer, qOverload<>(&QTimer::start));
 }
 
-KeyWatcher::~KeyWatcher()
+InputWatcher::~InputWatcher()
 {
     stop();
 }
 
-bool KeyWatcher::isPermitted()
+bool InputWatcher::isPermitted()
 {
     // Everyone may read some devices, like game controllers, so one is not enough.
     const QStringList paths = eventDevices();
@@ -73,11 +73,13 @@ bool KeyWatcher::isPermitted()
     });
 }
 
-void KeyWatcher::start()
+void InputWatcher::start(bool keys, bool clicks)
 {
-    if (m_running)
+    if (m_running || !(keys || clicks))
         return;
     m_running = true;
+    m_wantKeys = keys;
+    m_wantClicks = clicks;
     m_decoder.reset();
     m_directory.addPath(inputDirectory());
     scan();
@@ -99,7 +101,7 @@ void KeyWatcher::start()
     }
 }
 
-void KeyWatcher::stop()
+void InputWatcher::stop()
 {
     if (!m_running)
         return;
@@ -112,7 +114,7 @@ void KeyWatcher::stop()
     m_decoder.reset();
 }
 
-void KeyWatcher::scan()
+void InputWatcher::scan()
 {
     const QStringList paths = eventDevices();
     for (const QString &path : paths) {
@@ -121,12 +123,12 @@ void KeyWatcher::scan()
     }
 }
 
-void KeyWatcher::open(const QString &path)
+void InputWatcher::open(const QString &path)
 {
     const int fd = ::open(QFile::encodeName(path).constData(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
     if (fd < 0)
         return;
-    if (!isKeyboard(fd)) {
+    if (!isWanted(fd, m_wantKeys, m_wantClicks)) {
         ::close(fd);
         return;
     }
@@ -137,7 +139,7 @@ void KeyWatcher::open(const QString &path)
     m_devices.insert(path, {fd, notifier});
 }
 
-void KeyWatcher::close(const QString &path)
+void InputWatcher::close(const QString &path)
 {
     const Device device = m_devices.take(path);
     device.notifier->setEnabled(false);
@@ -145,7 +147,7 @@ void KeyWatcher::close(const QString &path)
     ::close(device.fd);
 }
 
-void KeyWatcher::read(const QString &path, int fd)
+void InputWatcher::read(const QString &path, int fd)
 {
     input_event events[64];
     const ssize_t size = ::read(fd, events, sizeof(events));
@@ -158,7 +160,14 @@ void KeyWatcher::read(const QString &path, int fd)
     }
     for (size_t i = 0; i < size_t(size) / sizeof(input_event); ++i) {
         const input_event &event = events[i];
-        if (event.type != EV_KEY || (event.code >= BTN_MISC && event.code < KEY_OK))
+        if (event.type != EV_KEY)
+            continue;
+        if (event.code >= BTN_MISC && event.code < KEY_OK) {
+            if (m_wantClicks && event.value == 1 && event.code >= BTN_LEFT && event.code <= BTN_TASK)
+                Q_EMIT clicked(event.code == BTN_LEFT ? 0 : event.code == BTN_RIGHT ? 1 : 2);
+            continue;
+        }
+        if (!m_wantKeys)
             continue;
         std::optional<KeyPress> press;
         if (event.value == 1)

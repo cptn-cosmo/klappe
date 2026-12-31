@@ -28,6 +28,11 @@
     <entry name="cursor" type="Bool"><default>true</default></entry>
     <entry name="showClicks" type="Bool"><default>false</default></entry>
     <entry name="showKeys" type="String"><default>off</default></entry>
+    <entry name="keysPosition" type="String"><default>center-end</default></entry>
+    <entry name="keysStack" type="String"><default>horizontal</default></entry>
+    <entry name="keysFrom" type="String"><default>end</default></entry>
+    <entry name="keysAppear" type="String"><default>scale</default></entry>
+    <entry name="keysDisappear" type="String"><default>fade</default></entry>
     <entry name="restorePortal" type="Bool"><default>false</default></entry>
     <entry name="portalTokenPath" type="String"></entry>
     <entry name="resolution" type="String"></entry>

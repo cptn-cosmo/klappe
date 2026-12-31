@@ -2,59 +2,68 @@
 
 #pragma once
 
-#include <QByteArray>
+#include <QFile>
 #include <QObject>
-#include <QStringList>
+#include <QRectF>
+#include <QTimer>
 
-#include "keywatcher.h"
+#include <memory>
+
+#include "inputwatcher.h"
+#include "keystack.h"
+#include "pointertracker.h"
 
 class Recorder;
 struct wl_keyboard;
 
 /**
- * Shows mouse clicks and key presses on the screen while it is being recorded.
+ * Puts mouse clicks and key presses into the video, but not on the screen.
  *
- * Clicks are animated by an effect that comes with KWin. Keys are drawn by KeyOverlay.qml.
+ * They are drawn by a plugin in gpu-screen-recorder, see plugin/overlay.cpp.
  */
 class Overlays : public QObject
 {
     Q_OBJECT
+    /** Whether input devices may be read, which everything here depends on. */
+    Q_PROPERTY(bool permitted READ isPermitted CONSTANT)
     Q_PROPERTY(bool clicksSupported READ clicksSupported CONSTANT)
-    Q_PROPERTY(bool keysPermitted READ keysPermitted CONSTANT)
-    /** Whether the chosen source shows what is on top of the screen. */
-    Q_PROPERTY(bool visibleInSource READ visibleInSource NOTIFY visibleInSourceChanged)
-    Q_PROPERTY(bool showingKeys READ isShowingKeys NOTIFY showingKeysChanged)
+    /** Whether it is known where on the screen the chosen source is. */
+    Q_PROPERTY(bool clicksLocatable READ clicksLocatable NOTIFY clicksLocatableChanged)
 
 public:
     explicit Overlays(Recorder *recorder, QObject *parent = nullptr);
     ~Overlays() override;
 
+    bool isPermitted() const { return m_permitted; }
     bool clicksSupported() const { return m_clicksSupported; }
-    bool keysPermitted() const { return m_keysPermitted; }
-    bool visibleInSource() const;
-    bool isShowingKeys() const { return m_showingKeys; }
+    bool clicksLocatable() const;
+
+    /** Where a point on the screen ends up in the video, from 0 to 1. The picture is centered if its shape differs. */
+    static QPointF toVideo(QPointF point, const QRectF &captured, QSizeF video);
 
 Q_SIGNALS:
-    void visibleInSourceChanged();
-    void showingKeysChanged();
-    void keyPressed(const QStringList &keys, bool typed);
+    void clicksLocatableChanged();
 
 private:
+    void prepare(const QString &path);
     void update();
-    void setShowingClicks(bool show);
-    void setShowingKeys(bool show);
+    void updateKeys();
+    void addClick(int button);
     void followKeyboardLayout();
+    void release();
+    static QRectF capturedArea();
 
     Recorder *const m_recorder;
-    KeyWatcher m_keys;
+    InputWatcher m_input;
+    PointerTracker m_pointer;
+    QFile m_file;
+    Overlay::Data *m_data = nullptr;
+    std::unique_ptr<KeyStack> m_keys;
+    QTimer m_keyTimer;
+    QRectF m_captured;
     wl_keyboard *m_keyboard = nullptr;
+    bool m_permitted = false;
     bool m_clicksSupported = false;
-    bool m_keysPermitted = false;
-    bool m_showingKeys = false;
-    bool m_showingClicks = false;
-    // What has to be undone, as the user may have turned the effect on already.
-    bool m_effectLoaded = false;
-    bool m_effectToggled = false;
 
 private Q_SLOTS:
     void setLayout(uint index);

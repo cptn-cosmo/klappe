@@ -12,7 +12,7 @@ class CommandBuilderTest : public QObject
 {
     Q_OBJECT
 
-    CommandContext m_context{u"DP-1"_s, {u"h264"_s, u"av1"_s}, u"amd"_s, u"/run/test.sock"_s, QDateTime({2026, 12, 30}, {22, 10, 5})};
+    CommandContext m_context{u"DP-1"_s, {u"h264"_s, u"av1"_s}, u"amd"_s, u"/run/test.sock"_s, QDateTime({2026, 12, 30}, {22, 10, 5}), {}};
 
     Command build() const { return buildCommand(*KlappeConfig::self(), m_context); }
     static QStringList values(const Command &command, const QString &option)
@@ -43,6 +43,24 @@ private Q_SLOTS:
         QCOMPARE(command.outputFile, u"/videos/Video_2026-12-30_22-10-05.mp4"_s);
         QCOMPARE(command.arguments.last(), command.outputFile);
         QVERIFY(!command.arguments.contains(u"-r"_s));
+    }
+
+    void overlay()
+    {
+        KlappeConfig::setShowClicks(true);
+        QVERIFY(!build().usesOverlay); // No plugin
+        m_context.overlayPlugin = u"/lib/klappe-overlay.so"_s;
+        KlappeConfig::setPlugins({u"/other.so"_s});
+        QCOMPARE(values(build(), u"-p"_s), (QStringList{u"/other.so"_s, u"/lib/klappe-overlay.so"_s}));
+        QVERIFY(build().usesOverlay);
+        QVERIFY(!build().preview({}).contains("klappe-overlay"_L1));
+        QVERIFY(build().preview({}).contains("/other.so"_L1));
+        // Nobody knows where the clicks are, but keys work everywhere.
+        KlappeConfig::setSource(u"portal"_s);
+        QVERIFY(!build().usesOverlay);
+        KlappeConfig::setShowKeys(u"shortcuts"_s);
+        QVERIFY(build().usesOverlay);
+        m_context.overlayPlugin.clear();
     }
 
     void region()
