@@ -1,6 +1,6 @@
 # Maintainer: CPTN Cosmo <cosmo@geeks.gay>
 pkgname=klappe
-pkgver=0.3.0
+pkgver=0.4.0
 pkgrel=1
 pkgdesc='Kirigami front end for GPU Screen Recorder'
 arch=('x86_64')
@@ -23,16 +23,15 @@ depends=(
   'kirigami-addons'
   'knotifications'
   'kstatusnotifieritem'
-  'layer-shell-qt'
   'libxkbcommon'
   'qqc2-desktop-style'
   'qt6-base'
   'qt6-declarative'
   'wayland'
 )
-makedepends=('cmake' 'extra-cmake-modules' 'ninja')
+makedepends=('cmake' 'extra-cmake-modules' 'libglvnd' 'ninja')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('227db0c309e180da7054499c744fa6d6894b40619235a5929d79a8462c927f14')
+sha256sums=('36259af76c9824ead0a4ee6c35c67cffebb1f2815ac28b353792ee6bcfb8c03d')
 
 build() {
   cmake -B build -S "$pkgname-$pkgver" -G Ninja \
